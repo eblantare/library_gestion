@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/auth")
@@ -70,9 +71,16 @@ public class AuthController {
                 response.put("success", false);
                 response.put("message", "Aucun compte n'est associé à cet email");
             } else {
-                emailService.sendPasswordResetEmail(request.getEmail(), token);
+                // Retourner le token directement pour redirection automatique
                 response.put("success", true);
-                response.put("message", "Un lien de réinitialisation a été envoyé");
+                response.put("token", token);
+                response.put("message", "Token généré avec succès");
+                
+                // Afficher le lien dans la console pour information
+                String resetLink = "http://localhost:4200/reset-password?token=" + token;
+                System.out.println("\n========================================");
+                System.out.println("🔗 LIEN DE RÉINITIALISATION: " + resetLink);
+                System.out.println("========================================\n");
             }
             
             return ResponseEntity.ok(response);
@@ -87,6 +95,8 @@ public class AuthController {
     @PostMapping("/reset-password")
     public ResponseEntity<?> resetPassword(@RequestBody ResetPasswordRequest request) {
         try {
+            System.out.println("Tentative de réinitialisation pour token: " + request.getToken());
+            
             if (!request.getNewPassword().equals(request.getConfirmPassword())) {
                 Map<String, String> error = new HashMap<>();
                 error.put("message", "Les mots de passe ne correspondent pas");
@@ -100,6 +110,7 @@ public class AuthController {
             return ResponseEntity.ok(response);
             
         } catch (Exception e) {
+            System.err.println("Erreur réinitialisation: " + e.getMessage());
             Map<String, String> error = new HashMap<>();
             error.put("message", e.getMessage());
             return ResponseEntity.badRequest().body(error);
