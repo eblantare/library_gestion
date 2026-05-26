@@ -3,7 +3,7 @@ package com.library.entity;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
- import lombok.Data;
+import lombok.Data;
 import lombok.NoArgsConstructor;
 import java.time.LocalDate;
 
@@ -29,6 +29,9 @@ public class Borrowing {
     
     @Column(name = "date_emprunt", nullable = false)
     private LocalDate dateEmprunt;
+    
+    @Column(name = "date_retour_prevue")
+    private LocalDate dateRetourPrevue;
     
     @Column(name = "date_retour")
     private LocalDate dateRetour;

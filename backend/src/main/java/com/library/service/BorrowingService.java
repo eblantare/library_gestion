@@ -22,7 +22,7 @@ public class BorrowingService {
     }
     
     @Transactional
-    public Borrowing borrowBook(Long bookId, Long childId, String signature) {
+    public Borrowing borrowBook(Long bookId, Long childId, String signature, LocalDate dateRetourPrevue) {
         Book book = bookService.getBookById(bookId);
         Child child = childService.getChildById(childId);
         
@@ -30,11 +30,14 @@ public class BorrowingService {
             throw new RuntimeException("Le livre n'est pas disponible");
         }
         
+        // Pas besoin de setStatut ici ! Le getStatut() calculé gère tout seul
+        
         Borrowing borrowing = new Borrowing();
         borrowing.setBook(book);
         borrowing.setChild(child);
         borrowing.setSignature(signature);
         borrowing.setDateEmprunt(LocalDate.now());
+        borrowing.setDateRetourPrevue(dateRetourPrevue);
         
         return borrowingRepository.save(borrowing);
     }
@@ -45,6 +48,34 @@ public class BorrowingService {
             .orElseThrow(() -> new RuntimeException("Emprunt non trouvé"));
         
         borrowing.setDateRetour(LocalDate.now());
+        
+        // Pas besoin de setStatut ici non plus ! Le getStatut() calculé utilisera dateRetour
+        
+        return borrowingRepository.save(borrowing);
+    }
+    
+    @Transactional
+    public Borrowing updateBorrowing(Long id, LocalDate dateEmprunt, LocalDate dateRetourPrevue, LocalDate dateRetour, String signature) {
+        Borrowing borrowing = borrowingRepository.findById(id)
+            .orElseThrow(() -> new RuntimeException("Emprunt non trouvé"));
+        
+        if (dateEmprunt != null) {
+            borrowing.setDateEmprunt(dateEmprunt);
+        }
+        if (dateRetourPrevue != null) {
+            borrowing.setDateRetourPrevue(dateRetourPrevue);
+        }
+        if (dateRetour != null) {
+            borrowing.setDateRetour(dateRetour);
+        } else if (dateRetour == null && borrowing.getDateRetour() != null) {
+            // Si on efface la date de retour, le livre redevient emprunté
+            borrowing.setDateRetour(null);
+        }
+        
+        if (signature != null && !signature.isEmpty()) {
+            borrowing.setSignature(signature);
+        }
+        
         return borrowingRepository.save(borrowing);
     }
     

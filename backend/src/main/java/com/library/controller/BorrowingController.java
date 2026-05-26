@@ -9,6 +9,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -25,12 +26,6 @@ public class BorrowingController {
         System.out.println("=== Récupération de tous les emprunts ===");
         List<Borrowing> borrowings = borrowingService.getAllBorrowings();
         System.out.println("Nombre d'emprunts trouvés: " + borrowings.size());
-        borrowings.forEach(b -> {
-            System.out.println("  - ID: " + b.getId() + 
-                ", Livre: " + (b.getBook() != null ? b.getBook().getNom() : "null") + 
-                ", Lecteur: " + (b.getChild() != null ? b.getChild().getNom() : "null") +
-                ", Date retour: " + b.getDateRetour());
-        });
         return ResponseEntity.ok(borrowings);
     }
     
@@ -62,12 +57,13 @@ public class BorrowingController {
             System.out.println("=== Nouvel emprunt ===");
             System.out.println("Livre ID: " + borrowRequest.getBookId());
             System.out.println("Enfant ID: " + borrowRequest.getChildId());
-            System.out.println("Signature: " + (borrowRequest.getSignature() != null ? "présente" : "absente"));
+            System.out.println("Date retour prévue: " + borrowRequest.getDateRetourPrevue());
             
             Borrowing borrowing = borrowingService.borrowBook(
                 borrowRequest.getBookId(),
                 borrowRequest.getChildId(),
-                borrowRequest.getSignature()
+                borrowRequest.getSignature(),
+                borrowRequest.getDateRetourPrevue()
             );
             System.out.println("Emprunt créé avec succès, ID: " + borrowing.getId());
             return new ResponseEntity<>(borrowing, HttpStatus.CREATED);
@@ -90,6 +86,29 @@ public class BorrowingController {
             return ResponseEntity.ok(borrowing);
         } catch (Exception e) {
             System.err.println("Erreur lors du retour: " + e.getMessage());
+            Map<String, String> error = new HashMap<>();
+            error.put("error", e.getMessage());
+            return ResponseEntity.badRequest().body(error);
+        }
+    }
+    
+    @PutMapping("/{id}")
+    public ResponseEntity<?> updateBorrowing(@PathVariable Long id, @RequestBody Map<String, Object> updates) {
+        try {
+            System.out.println("=== Modification emprunt ID: " + id);
+            
+            LocalDate dateEmprunt = updates.get("dateEmprunt") != null && !((String) updates.get("dateEmprunt")).isEmpty() ? 
+                LocalDate.parse((String) updates.get("dateEmprunt")) : null;
+            LocalDate dateRetourPrevue = updates.get("dateRetourPrevue") != null && !((String) updates.get("dateRetourPrevue")).isEmpty() ? 
+                LocalDate.parse((String) updates.get("dateRetourPrevue")) : null;
+            LocalDate dateRetour = updates.get("dateRetour") != null && !((String) updates.get("dateRetour")).isEmpty() ? 
+                LocalDate.parse((String) updates.get("dateRetour")) : null;
+            String signature = (String) updates.get("signature");
+            
+            Borrowing updated = borrowingService.updateBorrowing(id, dateEmprunt, dateRetourPrevue, dateRetour, signature);
+            return ResponseEntity.ok(updated);
+        } catch (Exception e) {
+            System.err.println("Erreur lors de la modification: " + e.getMessage());
             Map<String, String> error = new HashMap<>();
             error.put("error", e.getMessage());
             return ResponseEntity.badRequest().body(error);

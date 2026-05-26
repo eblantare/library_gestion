@@ -116,4 +116,19 @@ public class AuthController {
             return ResponseEntity.badRequest().body(error);
         }
     }
+
+    @GetMapping("/test-email")
+    public ResponseEntity<?> testEmail() {
+        try {
+            System.out.println("=== TEST D'ENVOI D'EMAIL ===");
+            
+            emailService.sendPasswordResetEmail("blantare.essoham@gmail.com", "test-token-123");
+            
+            return ResponseEntity.ok(Map.of("message", "Email de test envoyé ! Vérifiez votre boîte mail."));
+        } catch (Exception e) {
+            System.err.println("Erreur: " + e.getMessage());
+            e.printStackTrace();
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
+    }
 }
